@@ -3,6 +3,9 @@ package com.ideahome.product;
 import com.ideahome.common.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,15 +39,20 @@ public class ProductController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<Product> create(@Valid @RequestBody ProductRequest request) {
-        return ApiResponse.success(productService.create(request));
+    public ApiResponse<Product> create(@Valid @RequestBody ProductRequest request, Authentication authentication) {
+        return ApiResponse.success(productService.create(request, authentication.getName()));
     }
 
     @PutMapping("/{id}")
-    public ApiResponse<Product> update(@PathVariable Long id, @Valid @RequestBody ProductRequest request) {
-        return ApiResponse.success(productService.update(id, request));
+    public ApiResponse<Product> update(@PathVariable Long id, @Valid @RequestBody ProductRequest request,
+                                       Authentication authentication) {
+        return ApiResponse.success(productService.update(id, request, authentication.getName()));
     }
 
-    // No DELETE /{id} yet. Adding it, matching CategoryController's delete()
-    // (admin-only, soft delete, audit log, 404 on missing/already-deleted), is the showcase task.
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ApiResponse<Void> delete(@PathVariable Long id, Authentication authentication) {
+        productService.delete(id, authentication.getName());
+        return ApiResponse.success("Product deleted", null);
+    }
 }

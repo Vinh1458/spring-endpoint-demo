@@ -3,6 +3,7 @@ package com.ideahome.category;
 import com.ideahome.audit.AuditLogService;
 import com.ideahome.common.NotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -27,17 +28,24 @@ public class CategoryService {
                 .orElseThrow(() -> new NotFoundException("Category " + id + " not found"));
     }
 
-    public Category create(CategoryRequest request) {
-        return categoryRepository.save(new Category(request.getName()));
+    @Transactional
+    public Category create(CategoryRequest request, String actor) {
+        Category saved = categoryRepository.save(new Category(request.getName()));
+        auditLogService.record("CREATE", "Category", saved.getId(), actor);
+        return saved;
     }
 
-    public Category update(Long id, CategoryRequest request) {
+    @Transactional
+    public Category update(Long id, CategoryRequest request, String actor) {
         Category category = get(id);
         category.setName(request.getName());
         category.setUpdatedAt(Instant.now());
-        return categoryRepository.save(category);
+        Category saved = categoryRepository.save(category);
+        auditLogService.record("UPDATE", "Category", id, actor);
+        return saved;
     }
 
+    @Transactional
     public void delete(Long id, String actor) {
         Category category = get(id);
         category.setDeletedAt(Instant.now());
