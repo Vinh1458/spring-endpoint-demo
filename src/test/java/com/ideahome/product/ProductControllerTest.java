@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -104,5 +107,96 @@ class ProductControllerTest {
                 .andExpect(status().isForbidden());
 
         assertThat(productRepository.findById(productId).orElseThrow().getDeletedAt()).isNull();
+    }
+
+    private String body(String name, String price) {
+        Long categoryId = productRepository.findById(productId).orElseThrow().getCategoryId();
+        return "{\"name\":\"%s\",\"price\":%s,\"categoryId\":%d}".formatted(name, price, categoryId);
+    }
+
+    @Test
+    @WithMockUser(username = "user", roles = "USER")
+    void creatingProduct_returns201AndWritesAuditLog() throws Exception {
+        mockMvc.perform(post("/products").contentType(MediaType.APPLICATION_JSON).content(body("Novel", "20.00")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.name").value("Novel"))
+                .andExpect(jsonPath("$.data.price").value(20.00));
+
+        Product created = productRepository.findAllByDeletedAtIsNull().stream()
+                .filter(product -> product.getName().equals("Novel"))
+                .findFirst()
+                .orElseThrow();
+        List<AuditLog> logs = auditLogRepository.findByEntityTypeAndEntityId("Product", created.getId());
+        assertThat(logs).hasSize(1);
+        assertThat(logs.get(0).getAction()).isEqualTo("CREATE");
+        assertThat(logs.get(0).getActor()).isEqualTo("user");
+    }
+
+    @Test
+    @WithMockUser(username = "user", roles = "USER")
+    void creatingInvalidProduct_returns400AndSavesNothing() throws Exception {
+        long before = productRepository.count();
+
+        mockMvc.perform(post("/products").contentType(MediaType.APPLICATION_JSON).content(body("", "-1")))
+                .andExpect(status().isBadRequest());
+
+        assertThat(productRepository.count()).isEqualTo(before);
+    }
+
+    @Test
+    void creatingProductUnauthenticated_returns401AndSavesNothing() throws Exception {
+        long before = productRepository.count();
+
+        mockMvc.perform(post("/products").contentType(MediaType.APPLICATION_JSON).content(body("Novel", "20.00")))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(productRepository.count()).isEqualTo(before);
+    }
+
+    @Test
+    @WithMockUser(username = "user", roles = "USER")
+    void updatingExistingProduct_changesFieldsAndWritesAuditLog() throws Exception {
+        mockMvc.perform(put("/products/{id}", productId)
+                        .contentType(MediaType.APPLICATION_JSON).content(body("Laptop Pro", "20.00")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.name").value("Laptop Pro"))
+                .andExpect(jsonPath("$.data.price").value(20.00));
+
+        assertThat(productRepository.findById(productId).orElseThrow().getName()).isEqualTo("Laptop Pro");
+        List<AuditLog> logs = auditLogRepository.findByEntityTypeAndEntityId("Product", productId);
+        assertThat(logs).hasSize(1);
+        assertThat(logs.get(0).getAction()).isEqualTo("UPDATE");
+        assertThat(logs.get(0).getActor()).isEqualTo("user");
+    }
+
+    @Test
+    @WithMockUser(username = "user", roles = "USER")
+    void updatingMissingProduct_returns404WithApiResponseBody() throws Exception {
+        mockMvc.perform(put("/products/{id}", 999_999L)
+                        .contentType(MediaType.APPLICATION_JSON).content(body("Laptop Pro", "20.00")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Product 999999 not found"));
+    }
+
+    @Test
+    @WithMockUser(username = "user", roles = "USER")
+    void updatingInvalidProduct_returns400AndChangesNothing() throws Exception {
+        mockMvc.perform(put("/products/{id}", productId)
+                        .contentType(MediaType.APPLICATION_JSON).content(body("", "-1")))
+                .andExpect(status().isBadRequest());
+
+        assertThat(productRepository.findById(productId).orElseThrow().getName()).isEqualTo("Laptop");
+    }
+
+    @Test
+    void updatingProductUnauthenticated_returns401AndChangesNothing() throws Exception {
+        mockMvc.perform(put("/products/{id}", productId)
+                        .contentType(MediaType.APPLICATION_JSON).content(body("Laptop Pro", "20.00")))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(productRepository.findById(productId).orElseThrow().getName()).isEqualTo("Laptop");
     }
 }

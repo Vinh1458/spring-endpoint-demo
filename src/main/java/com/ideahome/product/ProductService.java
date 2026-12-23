@@ -28,6 +28,7 @@ public class ProductService {
                 .orElseThrow(() -> new NotFoundException("Product " + id + " not found"));
     }
 
+    @Transactional
     public Product create(ProductRequest request, String actor) {
         Product saved = productRepository.save(
                 new Product(request.getName(), request.getPrice(), request.getCategoryId()));
@@ -35,6 +36,7 @@ public class ProductService {
         return saved;
     }
 
+    @Transactional
     public Product update(Long id, ProductRequest request, String actor) {
         Product product = get(id);
         product.setName(request.getName());
