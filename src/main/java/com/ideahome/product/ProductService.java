@@ -1,7 +1,9 @@
 package com.ideahome.product;
 
+import com.ideahome.audit.AuditLogService;
 import com.ideahome.common.NotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -10,9 +12,11 @@ import java.util.List;
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final AuditLogService auditLogService;
 
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository, AuditLogService auditLogService) {
         this.productRepository = productRepository;
+        this.auditLogService = auditLogService;
     }
 
     public List<Product> list() {
@@ -24,19 +28,29 @@ public class ProductService {
                 .orElseThrow(() -> new NotFoundException("Product " + id + " not found"));
     }
 
-    public Product create(ProductRequest request) {
-        return productRepository.save(new Product(request.getName(), request.getPrice(), request.getCategoryId()));
+    public Product create(ProductRequest request, String actor) {
+        Product saved = productRepository.save(
+                new Product(request.getName(), request.getPrice(), request.getCategoryId()));
+        auditLogService.record("CREATE", "Product", saved.getId(), actor);
+        return saved;
     }
 
-    public Product update(Long id, ProductRequest request) {
+    public Product update(Long id, ProductRequest request, String actor) {
         Product product = get(id);
         product.setName(request.getName());
         product.setPrice(request.getPrice());
         product.setCategoryId(request.getCategoryId());
         product.setUpdatedAt(Instant.now());
-        return productRepository.save(product);
+        Product saved = productRepository.save(product);
+        auditLogService.record("UPDATE", "Product", id, actor);
+        return saved;
     }
 
-    // No delete() yet. Adding it (soft delete + audit log, matching CategoryService.delete)
-    // is the task the spring-endpoint skill/agent is meant to perform.
+    @Transactional
+    public void delete(Long id, String actor) {
+        Product product = get(id);
+        product.setDeletedAt(Instant.now());
+        productRepository.save(product);
+        auditLogService.record("DELETE", "Product", id, actor);
+    }
 }

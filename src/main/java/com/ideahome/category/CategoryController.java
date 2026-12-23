@@ -39,13 +39,14 @@ public class CategoryController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<Category> create(@Valid @RequestBody CategoryRequest request) {
-        return ApiResponse.success(categoryService.create(request));
+    public ApiResponse<Category> create(@Valid @RequestBody CategoryRequest request, Authentication authentication) {
+        return ApiResponse.success(categoryService.create(request, authentication.getName()));
     }
 
     @PutMapping("/{id}")
-    public ApiResponse<Category> update(@PathVariable Long id, @Valid @RequestBody CategoryRequest request) {
-        return ApiResponse.success(categoryService.update(id, request));
+    public ApiResponse<Category> update(@PathVariable Long id, @Valid @RequestBody CategoryRequest request,
+                                        Authentication authentication) {
+        return ApiResponse.success(categoryService.update(id, request, authentication.getName()));
     }
 
     @DeleteMapping("/{id}")
