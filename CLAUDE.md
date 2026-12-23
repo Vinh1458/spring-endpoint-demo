@@ -33,8 +33,14 @@ Reference implementation: `com.ideahome.category.*` for CRUD, `com.ideahome.orde
 - Service tests: plain JUnit + Mockito, no Spring context, see `CategoryServiceTest`.
 - Write-atomicity tests: `CategoryTransactionTest` — deliberately not `@Transactional` (it would hide the rollback), mocks `AuditLogService` to fail and cleans up in `@AfterEach` because the in-memory DB is shared.
 
+## Claude Code setup
+
+- Skill `spring-endpoint` (`.claude/skills/spring-endpoint/SKILL.md`): checklist for adding/changing endpoints.
+- Subagent `endpoint-implementer` (`.claude/agents/endpoint-implementer.md`, model `sonnet`): implements endpoints by following the skill. It can't ask the user directly, so it stops and returns questions; resume it with the answer.
+- Its `PreToolUse` hook (`.claude/hooks/mvnw-only.sh`) only lets it run a single `./mvnw` command; git, deletes, network calls and chained commands are blocked. The hook applies to that subagent only, not the main session.
+
 ## Current state
 
 - `category` package — full CRUD, soft delete, audit on every write, transactional writes. The pattern to copy.
-- `product` package — full CRUD. `DELETE /products/{id}` was added with the `spring-endpoint` skill (showcase task). Known gap: `ProductService.create()`/`update()` are not `@Transactional` yet.
+- `product` package — full CRUD. `DELETE /products/{id}` was built by the `endpoint-implementer` subagent (it was the showcase task for both the skill and the agent). Known gap: `ProductService.create()`/`update()` are not `@Transactional` yet.
 - `order` package — `GET /orders` with optional `status` / `customerName` filters only; orders have no create/update/delete endpoints.

@@ -1,9 +1,6 @@
 package com.ideahome.product;
 
-import com.ideahome.audit.AuditLogRepository;
 import com.ideahome.audit.AuditLogService;
-import com.ideahome.category.Category;
-import com.ideahome.category.CategoryRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,8 +17,8 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 
 /**
- * Write atomicity for ProductService.delete(), like CategoryTransactionTest.
- * Deliberately NOT @Transactional (it would hide the rollback); cleans up after each test.
+ * Deliberately NOT @Transactional: a test-wide transaction would hide the rollback. The test
+ * cleans up after itself because the in-memory database is shared with the other test classes.
  */
 @SpringBootTest
 class ProductTransactionTest {
@@ -32,12 +29,6 @@ class ProductTransactionTest {
     @Autowired
     private ProductRepository productRepository;
 
-    @Autowired
-    private CategoryRepository categoryRepository;
-
-    @Autowired
-    private AuditLogRepository auditLogRepository;
-
     @MockitoBean
     private AuditLogService auditLogService;
 
@@ -45,8 +36,7 @@ class ProductTransactionTest {
 
     @BeforeEach
     void setUp() {
-        Long categoryId = categoryRepository.save(new Category("Electronics")).getId();
-        productId = productRepository.save(new Product("Laptop", new BigDecimal("999.99"), categoryId)).getId();
+        productId = productRepository.save(new Product("Laptop", new BigDecimal("999.99"), 1L)).getId();
         doThrow(new IllegalStateException("audit store down"))
                 .when(auditLogService).record(anyString(), anyString(), anyLong(), anyString());
     }
@@ -54,8 +44,6 @@ class ProductTransactionTest {
     @AfterEach
     void cleanUp() {
         productRepository.deleteAll();
-        categoryRepository.deleteAll();
-        auditLogRepository.deleteAll();
     }
 
     @Test

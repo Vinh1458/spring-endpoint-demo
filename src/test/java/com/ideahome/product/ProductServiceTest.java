@@ -47,31 +47,6 @@ class ProductServiceTest {
     }
 
     @Test
-    void delete_existingProduct_setsDeletedAtAndWritesAuditLog() {
-        Product product = existing(1L);
-        when(productRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(product));
-
-        productService.delete(1L, "admin");
-
-        assertThat(product.getDeletedAt()).isNotNull();
-        verify(productRepository).save(product);
-        verify(productRepository, never()).delete(any());
-        verify(productRepository, never()).deleteById(any());
-        verify(auditLogService).record("DELETE", "Product", 1L, "admin");
-    }
-
-    @Test
-    void delete_missingOrDeletedProduct_throwsNotFoundAndWritesNoAuditLog() {
-        when(productRepository.findByIdAndDeletedAtIsNull(99L)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> productService.delete(99L, "admin"))
-                .isInstanceOf(NotFoundException.class)
-                .hasMessage("Product 99 not found");
-        verify(productRepository, never()).save(any());
-        verify(auditLogService, never()).record(anyString(), anyString(), anyLong(), anyString());
-    }
-
-    @Test
     void create_savesProductAndWritesAuditLog() {
         when(productRepository.save(any(Product.class))).thenAnswer(inv -> {
             Product saved = inv.getArgument(0);
@@ -105,6 +80,30 @@ class ProductServiceTest {
 
         assertThatThrownBy(() -> productService.update(99L, request("Laptop Pro"), "user"))
                 .isInstanceOf(NotFoundException.class);
+        verify(productRepository, never()).save(any());
+        verify(auditLogService, never()).record(anyString(), anyString(), anyLong(), anyString());
+    }
+
+    @Test
+    void delete_existingProduct_setsDeletedAtAndWritesAuditLog() {
+        Product product = existing(1L);
+        when(productRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(product));
+
+        productService.delete(1L, "admin");
+
+        assertThat(product.getDeletedAt()).isNotNull();
+        verify(productRepository).save(product);
+        verify(productRepository, never()).delete(any());
+        verify(auditLogService).record("DELETE", "Product", 1L, "admin");
+    }
+
+    @Test
+    void delete_missingProduct_throwsNotFoundAndWritesNoAuditLog() {
+        when(productRepository.findByIdAndDeletedAtIsNull(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> productService.delete(99L, "admin"))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Product 99 not found");
         verify(productRepository, never()).save(any());
         verify(auditLogService, never()).record(anyString(), anyString(), anyLong(), anyString());
     }

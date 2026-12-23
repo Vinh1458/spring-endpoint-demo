@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Delete tests copied from {@code CategoryControllerTest}. They define the expected behaviour of
- * {@code DELETE /products/{id}}, which is not implemented yet, so they fail until it is.
+ * {@code DELETE /products/{id}}.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
