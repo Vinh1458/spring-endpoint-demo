@@ -46,6 +46,32 @@ class ProductTransactionTest {
         productRepository.deleteAll();
     }
 
+    private ProductRequest request(String name) {
+        ProductRequest request = new ProductRequest();
+        request.setName(name);
+        request.setPrice(new BigDecimal("20.00"));
+        request.setCategoryId(1L);
+        return request;
+    }
+
+    @Test
+    void auditFailureOnCreate_savesNothing() {
+        assertThatThrownBy(() -> productService.create(request("Novel"), "user"))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(productRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void auditFailureOnUpdate_keepsOldValues() {
+        assertThatThrownBy(() -> productService.update(productId, request("Laptop Pro"), "user"))
+                .isInstanceOf(IllegalStateException.class);
+
+        Product product = productRepository.findById(productId).orElseThrow();
+        assertThat(product.getName()).isEqualTo("Laptop");
+        assertThat(product.getPrice()).isEqualByComparingTo("999.99");
+    }
+
     @Test
     void auditFailureOnDelete_keepsProductActive() {
         assertThatThrownBy(() -> productService.delete(productId, "admin"))

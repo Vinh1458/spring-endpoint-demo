@@ -42,5 +42,5 @@ Reference implementation: `com.ideahome.category.*` for CRUD, `com.ideahome.orde
 ## Current state
 
 - `category` package — full CRUD, soft delete, audit on every write, transactional writes. The pattern to copy.
-- `product` package — full CRUD. `DELETE /products/{id}` was built by the `endpoint-implementer` subagent (it was the showcase task for both the skill and the agent). Known gap: `ProductService.create()`/`update()` are not `@Transactional` yet.
+- `product` package — full CRUD. `DELETE /products/{id}` was built by the `endpoint-implementer` subagent (it was the showcase task for both the skill and the agent). All product writes are `@Transactional` (made so by the subagent). Known gap: `create()`/`update()` don't check that `categoryId` exists and isn't soft-deleted (the skill says that should be a 404).
 - `order` package — `GET /orders` with optional `status` / `customerName` filters only; orders have no create/update/delete endpoints.
