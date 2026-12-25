@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "entity", "httpMethod", "path", "softDelete", "auditLog", "testAuthor", "tests"],
+  "properties": {
+    "type": { "enum": ["create", "read", "update", "delete", "list"] },
+    "entity": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+    "httpMethod": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+    "path": { "type": "string", "pattern": "^/[A-Za-z0-9/{}_-]+$" },
+    "softDelete": { "type": "boolean" },
+    "auditLog": { "type": "boolean" },
+    "roles": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["USER", "ADMIN"] } },
+    "testAuthor": { "enum": ["user", "agent", "existing"] },
+    "tests": {
+      "type": "array", "minItems": 2, "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*Test$" },
+      "allOf": [
+        { "contains": { "pattern": "ServiceTest$" } },
+        { "contains": { "pattern": "ControllerTest$" } }
+      ]
+    }
+  },
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "delete" } } },
+      "then": { "properties": { "softDelete": { "const": true } } } },
+    { "if": { "properties": { "type": { "enum": ["create", "update", "delete"] } } },
+      "then": { "properties": { "auditLog": { "const": true } } } },
+    { "if": { "properties": { "type": { "const": "delete" } } },
+      "then": { "required": ["roles"], "properties": { "roles": { "const": ["ADMIN"] } } } },
+    { "if": { "properties": { "type": { "const": "create" } } },
+      "then": { "properties": { "httpMethod": { "const": "POST" } } } },
+    { "if": { "properties": { "type": { "enum": ["read", "list"] } } },
+      "then": { "properties": { "httpMethod": { "const": "GET" } } } },
+    { "if": { "properties": { "type": { "const": "update" } } },
+      "then": { "properties": { "httpMethod": { "enum": ["PUT", "PATCH"] } } } },
+    { "if": { "properties": { "type": { "const": "delete" } } },
+      "then": { "properties": { "httpMethod": { "const": "DELETE" } } } }
+  ]
+}
