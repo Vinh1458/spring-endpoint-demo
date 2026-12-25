@@ -47,6 +47,6 @@ transcript.
 
 ## Verification
 
-- The hooks passed simulated tool calls, run before the schema was tightened.
+- The hooks passed simulated tool calls, re-run against the final schema.
 - The schema rules were tested with the Python `jsonschema` library.
 - Not yet tried in a live Claude Code session. No Java changed, so `./mvnw test` was not run.
