@@ -37,7 +37,8 @@ Reference implementation: `com.ideahome.category.*` for CRUD, `com.ideahome.orde
 
 - Skill `spring-endpoint` (`.claude/skills/spring-endpoint/SKILL.md`): checklist for adding/changing endpoints.
 - Subagent `endpoint-implementer` (`.claude/agents/endpoint-implementer.md`, model `sonnet`): implements endpoints by following the skill. It can't ask the user directly, so it stops and returns questions; resume it with the answer.
-- Its `PreToolUse` hook (`.claude/hooks/mvnw-only.sh`) only lets it run a single `./mvnw` command; git, deletes, network calls and chained commands are blocked. The hook applies to that subagent only, not the main session.
+- Its `PreToolUse` hook (`.claude/hooks/mvnw-only.sh`) only lets it run a single `./mvnw` command, plus the two exact endpoint-plan commands (delete, validate); git, other deletes, network calls and chained commands are blocked. That hook applies to the subagent only, not the main session.
+- Plan gate (`.claude/hooks/plan-gate.sh`, declared by both the skill and the subagent): blocks Edit/Write under `src/main` until `.claude/endpoint-plan.json` validates against `.claude/plan.schema.json`. Needs `pip install check-jsonschema`.
 
 ## Current state
 

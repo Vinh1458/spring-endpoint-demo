@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
-# PreToolUse guard for the endpoint-implementer subagent: allow only a single ./mvnw command.
+# PreToolUse guard for the endpoint-implementer subagent: allow only a single ./mvnw command,
+# plus the two exact endpoint-plan commands from the spring-endpoint skill.
 # Exit 2 blocks the call; stderr is shown to the agent.
 input=$(cat)
 cmd=$(printf '%s' "$input" | python -c 'import json,sys; print(json.load(sys.stdin).get("tool_input",{}).get("command",""))')
+
+case "$cmd" in
+  'rm -f .claude/endpoint-plan.json'|'python -m check_jsonschema --schemafile .claude/plan.schema.json .claude/endpoint-plan.json')
+    exit 0 ;;
+esac
 
 case "$cmd" in
   *'&'*|*';'*|*'|'*|*'`'*|*'$('*|*'>'*|*'<'*|*$'\n'*|*$'\r'*)
