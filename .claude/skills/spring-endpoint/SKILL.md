@@ -6,6 +6,11 @@ description: >
   says "endpoint", such as "let admins remove products" or "filter orders by date". Covers the
   project's response envelope, soft delete, audit logging, security and tests. Not for security
   config, schema-only changes, refactors with no endpoint, or non-REST work.
+metadata:
+  owner: Vinh1458
+  version: "1.2.0"
+  changelog: CHANGELOG.md
+  release-evaluation: EVALUATION.md
 hooks:
   PreToolUse:
     - matcher: "Edit|Write|NotebookEdit"
@@ -50,8 +55,9 @@ these steps for each. Run the commands from the project root, each on its own.
    ask the user; never invent one.
 3. Validate it before anything uses it:
    `python -m check_jsonschema --schemafile .claude/plan.schema.json .claude/endpoint-plan.json`
-4. If it is invalid, fix the plan, never the schema, and validate again. If only an untrue value would
-   pass, stop and ask. If the validator is missing, stop and report it (`pip install check-jsonschema`).
+4. If it is invalid, fix the plan, never the schema, and validate again, at most 3 rounds; still
+   invalid: stop and report. If only an untrue value would pass, stop and ask. If the validator is
+   missing, stop and report it (`pip install check-jsonschema`).
 
 How to fill it in:
 - `softDelete`: true when the entity is soft-deleted (`deletedAt`), reads and lists included.
@@ -65,6 +71,10 @@ How to fill it in:
   missing tests, `user` or `agent`; ask first (see Tests).
 
 A `PreToolUse` hook (`.claude/hooks/plan-gate.sh`) blocks edits to `src/main` until the plan is valid.
+
+## Scripts
+Run the plan commands exactly as written and never bypass a hook. Permission scope and degree of
+freedom for each script: [SCRIPTS.md](SCRIPTS.md).
 
 ## Rules
 
